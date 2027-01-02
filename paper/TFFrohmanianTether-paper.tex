@@ -1,0 +1,302 @@
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{fontspec}
+\setmonofont[Scale=0.84]{DejaVu Sans Mono}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\emergencystretch=4em
+\sloppy
+
+\hypersetup{
+  pdftitle={Pointwise Bilinear Algebra, Non-Antisymmetry Refutation, and Projected-Kernel Identities for the Frohmanian Symplectic Tether Density: A Kernel-Certified Lean 4 Formalization},
+  pdfauthor={Benjamin Stanley Frohman},
+  pdfsubject={Lean 4 formalization and non-vacuous refutation of pointwise antisymmetry for the displayed TF 2-form density (BenFrohman/TFFrohmanianTether, commit 4fd3cb1c4e05)},
+  pdfkeywords={Navier-Stokes equations, Frohmanian Symplectic Tether, Lie-Poisson bracket, Kirillov-Kostant-Souriau form, vorticity direction, Lean 4, Mathlib, formal verification}
+}
+
+\definecolor{codebg}{RGB}{248,249,250}
+\definecolor{codeframe}{RGB}{210,215,220}
+\definecolor{kwcolor}{RGB}{0,70,150}
+\definecolor{cmtcolor}{RGB}{90,110,95}
+
+\lstdefinelanguage{Lean4}{
+  morekeywords={theorem,lemma,def,structure,where,by,have,intro,exact,fun,forall,exists,open,namespace,end,Prop,Type,let,in,if,then,else,import,unfold,constructor,simp,ring,nlinarith,funext,fin_cases},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[n]{/-}{-/},
+  morestring=[b]"
+}
+
+\lstdefinestyle{lean}{
+  language=Lean4,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries\color{kwcolor},
+  commentstyle=\itshape\color{cmtcolor},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=8pt,
+  belowskip=8pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\TF}{\mathrm{TF}}
+\newcommand{\KKS}{\omega_{\mathrm{KKS}}}
+\newcommand{\norm}[1]{\left|#1\right|}
+
+\title{Pointwise Bilinear Algebra, Non-Antisymmetry Refutation, and\\
+Projected-Kernel Identities for the Frohmanian Symplectic Tether Density:\\
+A Kernel-Certified Lean~4 Formalization}
+\author{Benjamin Stanley Frohman\\
+Independent Researcher, Texas, United States\\
+ORCID: \href{https://orcid.org/0009-0006-7068-3718}{0009-0006-7068-3718}}
+\date{January 1, 2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a kernel-certified Lean~4 and Mathlib formalization (\texttt{BenFrohman/TFFrohmanianTether}, commit \texttt{4fd3cb1c4e05}) analyzing the pointwise bilinear algebra and vorticity-direction identities of the displayed Frohmanian Symplectic Tether density
+\[
+  \TF_\kappa(\omega; \delta u, \delta v) = \omega \cdot (\delta u \times \delta v) - \kappa \norm{\omega}^2 (\delta u \cdot \delta v)
+\]
+on $\R^3$. In the companion Navier--Stokes tether program, the tether reformulation respects Navier--Stokes's existing scaling symmetry, while the $-\kappa M^2$ ($\kappa=1$) closure remains the open Form~B hypothesis, hidden conformal symmetry is treated as outlook only, and the $-5/3$ spectral slope is heuristic. Here we formalize and verify 37 theorems across four Lean~4 modules (\texttt{Basic.lean}, \texttt{Direction.lean}, \texttt{Semantics.lean}, \texttt{AxiomAudit.lean}) with zero \texttt{sorry} and only standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Specifically, we prove: (i) the exact canonical decomposition of $\TF_\kappa$ into its antisymmetric Kirillov--Kostant--Souriau component $\KKS(\omega; \delta u, \delta v) = \omega \cdot (\delta u \times \delta v)$ (\texttt{ω\_KKS\_antisymm}) and its symmetric metric component $\norm{\omega}^2 (\delta u \cdot \delta v)$ (\texttt{omega\_sq\_dot\_symm}, \texttt{TF\_split}); (ii) explicit finite-dimensional counterexamples proving that the unprojected displayed density $\TF_\kappa$ is neither antisymmetric (\texttt{TF\_not\_antisymmetric}) nor symmetric (\texttt{TF\_not\_symmetric}) in general; (iii) a non-vacuous Truth Gate refutation semantics lock \texttt{intended\_correspondence : formal\_claim <-> paper\_claim} with \texttt{formal\_claim := False} and \texttt{paper\_claim\_refuted : ¬ paper\_claim}; (iv) idempotence and Hamiltonian-vanishing identities for the projected-kernel reading $\Pi_u$ (\texttt{Pi\_u\_self}, \texttt{Pi\_u\_tether\_contribution\_along\_H}); and (v) exact algebraic separation between $\norm{\sin\theta} = \norm{\tau(x) \times \tau(y)}$ and $\norm{\tau(x) - \tau(y)}$ at antiparallel vorticity ($\theta = \pi$, \texttt{sin\_theta\_sq\_of\_antiparallel}).
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction and Motivation}
+\label{sec:intro}
+
+In geometric hydrodynamics following Arnold~\cite{arnold1966}, the incompressible Euler equations on $\T^3$ arise as a Hamiltonian system on coadjoint orbits of the volume-preserving diffeomorphism group $\mathrm{SDiff}(\T^3)$ with respect to the Kirillov--Kostant--Souriau (KKS) Lie--Poisson 2-form $\int_{\T^3} \omega \cdot (\delta u \times \delta v)\,d\lambda$. Earlier working manuscripts in the Frohmanian Symplectic Tether program~\cite{frohman2026tether_archive,frohman2026tether_orbit,frohman2026tether_coadjoint} wrote two distinct candidate expressions for the tethered 2-form: (a) an unprojected displayed density $\omega \cdot (\delta u \times \delta v) - \kappa \norm{\omega}^2 (\delta u \cdot \delta v)$, and (b) a projected-kernel form incorporating the orthogonal projection $\Pi_u$ (and in later revisions a Biot--Savart double integral).
+
+Within the broader Navier--Stokes conditional regularity program~\cite{frohman2026tether_scaling,frohman2026vorticity,frohman2026strain}, the tether reformulation respects Navier--Stokes's existing scaling symmetry; the $-\kappa M^2$ ($\kappa=1$) estimate remains the open Form~B hypothesis, hidden conformal symmetry is outlook only, and the $-5/3$ Kolmogorov slope is heuristic. Before building any global PDE argument on top of an algebraic density, however, one must verify whether the displayed density actually possesses the symmetry, degeneracy, and Hamiltonian-flow properties claimed for it.
+
+The Lean~4 repository \texttt{BenFrohman/TFFrohmanianTether} answers these algebraic questions decisively at the pointwise level on $\R^3$ (\texttt{Fin 3 -> Real}). Most importantly, it demonstrates how the Truth Gate semantics-lock discipline works in the \emph{refutation} direction: when a quoted English claim from an earlier draft asserts that the displayed unprojected 2-form is antisymmetric, the Lean kernel proves \texttt{intended\_correspondence : False <-> paper\_claim} via an explicit counterexample, permanently separating the unprojected density from genuine antisymmetric 2-forms.
+
+\section{Preliminaries and Bilinear Definitions on $\R^3$}
+\label{sec:prelim}
+
+We model $\R^3$ directly as the function space \texttt{Fin 3 -> Real} with standard orthonormal basis $e_1 = (1,0,0)$, $e_2 = (0,1,0)$, $e_3 = (0,0,1)$, Euclidean dot product $a \cdot b = a_0 b_0 + a_1 b_1 + a_2 b_2$, and cross product
+\[
+  a \times b = (a_1 b_2 - a_2 b_1,\; a_2 b_0 - a_0 b_2,\; a_0 b_1 - a_1 b_0).
+\]
+
+\begin{definition}[KKS Density, Metric Density, and Displayed $\TF$ Density]
+For $\kappa \in \R$ and vectors $\omega, \delta u, \delta v \in \R^3$, define:
+\begin{align*}
+  \KKS(\omega; \delta u, \delta v) &:= \omega \cdot (\delta u \times \delta v), \\
+  M_\omega(\delta u, \delta v) &:= \norm{\omega}^2 (\delta u \cdot \delta v) = (\omega \cdot \omega)(\delta u \cdot \delta v), \\
+  \TF_\kappa(\omega; \delta u, \delta v) &:= \KKS(\omega; \delta u, \delta v) - \kappa\, M_\omega(\delta u, \delta v).
+\end{align*}
+\end{definition}
+
+In Lean~4 (\texttt{TFFrohmanianTether/Basic.lean}):
+\begin{lstlisting}[style=lean]
+def dot (a b : Fin 3 -> R) : R := a 0 * b 0 + a 1 * b 1 + a 2 * b 2
+def cross (a b : Fin 3 -> R) : Fin 3 -> R
+  | 0 => a 1 * b 2 - a 2 * b 1
+  | 1 => a 2 * b 0 - a 0 * b 2
+  | 2 => a 0 * b 1 - a 1 * b 0
+def w_KKS (w du dv : Fin 3 -> R) : R := dot w (cross du dv)
+def omega_sq_dot (w du dv : Fin 3 -> R) : R := dot w w * dot du dv
+def TF (k : R) (w du dv : Fin 3 -> R) : R := w_KKS w du dv - k * omega_sq_dot w du dv
+\end{lstlisting}
+
+\section{Symmetry Decomposition and Non-Antisymmetry Refutation}
+\label{sec:refutation}
+
+Every bilinear form $B(\delta u, \delta v)$ over a field of characteristic $\neq 2$ decomposes uniquely into its antisymmetric part $\frac{1}{2}(B(\delta u, \delta v) - B(\delta v, \delta u))$ and its symmetric part $\frac{1}{2}(B(\delta u, \delta v) + B(\delta v, \delta u))$. For $\TF_\kappa$, the two displayed terms are already precisely those two components.
+
+\begin{theorem}[Canonical Symmetry Decomposition, \texttt{ω\_KKS\_antisymm}, \texttt{omega\_sq\_dot\_symm}, \texttt{TF\_split}]
+\label{thm:split}
+For all $\kappa \in \R$ and all $\omega, \delta u, \delta v \in \R^3$:
+\begin{enumerate}
+  \item $\KKS(\omega; \delta u, \delta v) = -\KKS(\omega; \delta v, \delta u)$ (strictly antisymmetric);
+  \item $M_\omega(\delta u, \delta v) = M_\omega(\delta v, \delta u)$ (strictly symmetric);
+  \item $\TF_\kappa(\omega; \delta u, \delta v) + \TF_\kappa(\omega; \delta v, \delta u) = -2\kappa \norm{\omega}^2 (\delta u \cdot \delta v)$ and $\TF_\kappa(\omega; \delta u, \delta v) - \TF_\kappa(\omega; \delta v, \delta u) = 2\omega \cdot (\delta u \times \delta v)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Antisymmetry of the cross product $\delta u \times \delta v = -(\delta v \times \delta u)$ (\texttt{cross\_antisymm}) together with linearity of the dot product (\texttt{dot\_neg\_right}) gives $\KKS(\omega; \delta u, \delta v) = -\KKS(\omega; \delta v, \delta u)$. Commutativity of the dot product (\texttt{dot\_comm}) gives $M_\omega(\delta u, \delta v) = M_\omega(\delta v, \delta u)$. Adding and subtracting $\TF_\kappa(\omega; \delta u, \delta v)$ and $\TF_\kappa(\omega; \delta v, \delta u)$ cancels the antisymmetric and symmetric pieces respectively, yielding (3).
+\end{proof}
+
+\begin{theorem}[Refutation of Antisymmetry and Symmetry, \texttt{TF\_not\_antisymmetric} and \texttt{TF\_not\_symmetric}]
+\label{thm:refute}
+\begin{enumerate}
+  \item The universal antisymmetry claim $\forall \kappa, \omega, \delta u, \delta v,\; \TF_\kappa(\omega; \delta u, \delta v) = -\TF_\kappa(\omega; \delta v, \delta u)$ is \emph{false}.
+  \item The universal symmetry claim $\forall \kappa, \omega, \delta u, \delta v,\; \TF_\kappa(\omega; \delta u, \delta v) = \TF_\kappa(\omega; \delta v, \delta u)$ is \emph{false}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), instantiate $\kappa = 1$, $\omega = e_1$, and $\delta u = \delta v = e_1$. Then $\delta u \times \delta v = e_1 \times e_1 = 0$ while $\norm{\omega}^2 (\delta u \cdot \delta v) = 1 \cdot 1 = 1$, so
+\[
+  \TF_1(e_1; e_1, e_1) = 0 - 1 = -1 \neq +1 = -\TF_1(e_1; e_1, e_1).
+\]
+More generally, by Theorem~\ref{thm:split}(3), antisymmetry holds at a fixed $(\kappa, \omega)$ iff $\kappa \norm{\omega}^2 = 0$, i.e., $\kappa = 0$ or $\omega = 0$.
+
+For (2), instantiate $\kappa = 1$, $\omega = e_3$, $\delta u = e_1$, $\delta v = e_2$. Since $e_1 \cdot e_2 = 0$ and $e_3 \cdot (e_1 \times e_2) = 1$, we obtain
+\[
+  \TF_1(e_3; e_1, e_2) = 1 \neq -1 = \TF_1(e_3; e_2, e_1).
+\]
+\end{proof}
+
+\section{Non-Vacuous Truth Gate Semantics Lock (\texttt{Semantics.lean})}
+\label{sec:semantics}
+
+In \texttt{TFFrohmanianTether/Semantics.lean}, the verbatim English claim from the May 2026 notes (\texttt{vFinal.txt}, SHA-256 \texttt{d5b6508eca16...}) is transcribed independently as
+\begin{lstlisting}[style=lean]
+def paper_claim : Prop :=
+  forall (k : R) (w du dv : Fin 3 -> R),
+    TF k w du dv = - TF k w dv du
+
+def formal_claim : Prop := False
+
+theorem intended_correspondence : formal_claim <-> paper_claim := by
+  constructor
+  . intro h; exact h.elim
+  . intro h; exact (TF_not_antisymmetric h).elim
+
+theorem paper_claim_refuted : Not paper_claim :=
+  TF_not_antisymmetric
+\end{lstlisting}
+Notice that \texttt{intended\_correspondence} is proved by real mathematical reasoning (\texttt{TF\_not\_antisymmetric}) rather than \texttt{Iff.rfl}, and \texttt{paper\_claim} never references \texttt{formal\_claim}.
+
+\section{Projected Kernel $\Pi_u$ and Vorticity-Direction Algebra}
+\label{sec:direction}
+
+The second candidate formula in the May 2026 notes introduces the orthogonal projection operator $\Pi_u$ perpendicular to $u$ (for $u \neq 0$, $\Pi_u(v) = v - \frac{v \cdot u}{u \cdot u} u$). Two structural consequences are proved in \texttt{Basic.lean} and \texttt{Direction.lean}:
+
+\begin{theorem}[Vanishing Along the Kinetic-Energy Hamiltonian, \texttt{Pi\_u\_self} and \texttt{Pi\_u\_tether\_contribution\_along\_H}]
+\label{thm:piu}
+For every $u \in \R^3$, $\Pi_u(u) = 0$. Consequently, in the projected-kernel reading of $\TF$ with kinetic-energy Hamiltonian variation $\delta H = u$, the tether metric contribution along $\delta H = u$ vanishes identically.
+\end{theorem}
+
+\begin{proof}
+If $u = 0$ the projection vanishes trivially; if $u \neq 0$, then $u \cdot u > 0$ (\texttt{eq\_zero\_of\_dot\_self\_eq\_zero}) and $\Pi_u(u) = u - \frac{u \cdot u}{u \cdot u} u = u - u = 0$. Pairing any vector with $\Pi_u(u) = 0$ yields zero, so the projected-kernel tether term does not add a non-zero forcing term to the Navier--Stokes vorticity equation along $\delta H = u$.
+\end{proof}
+
+\begin{theorem}[Antiparallel Separation of $\sin\theta$ and Direction Difference, \texttt{sin\_theta\_sq\_of\_parallel} and \texttt{sin\_theta\_sq\_of\_antiparallel}]
+\label{thm:direction}
+Define $\sin^2\theta(\tau, \eta) := \norm{\tau \times \eta}^2$ for unit vorticity direction vectors $\tau = \omega/\norm{\omega}$ and $\eta$. Then for every $\tau \in \R^3$,
+\[
+  \sin^2\theta(\tau, \tau) = 0 \qquad \text{and} \qquad \sin^2\theta(\tau, -\tau) = 0,
+\]
+whereas for any unit vector $\tau$ ($\norm{\tau} = 1$), $\norm{\tau - (-\tau)} = \norm{2\tau} = 2$.
+\end{theorem}
+
+\begin{proof}
+Both $\tau \times \tau = 0$ and $\tau \times (-\tau) = 0$ follow coordinatewise by ring arithmetic in $\R^3$, so $\sin^2\theta(\tau, -\tau) = 0$ even though $\norm{\tau - (-\tau)} = 2$. Hence a Constantin--Fefferman / Beir\~ao da Veiga--Berselli bound~\cite{constantin1993,beirao2002} on $\norm{\sin\theta(x,y)} \le C\norm{x-y}^{1/2}$ is strictly weaker than a H\"older bound on $\norm{\tau(x) - \tau(y)} \le C\norm{x-y}^{1/2}$ whenever antiparallel vortex-tube reversals occur.
+\end{proof}
+
+\section{Worked Examples}
+\label{sec:examples}
+
+\begin{example}[Pointwise Failure of Antisymmetry at $(\kappa, \omega, \delta u, \delta v) = (1, e_1, e_1, e_1)$]
+With $\omega = \delta u = \delta v = (1,0,0)$ and $\kappa = 1$, the KKS term vanishes ($e_1 \times e_1 = 0$) while the metric term equals $-\kappa \norm{e_1}^2 (e_1 \cdot e_1) = -1$. Swapping $\delta u$ and $\delta v$ leaves the value $-1$ unchanged, so $\TF_1(e_1; e_1, e_1) + \TF_1(e_1; e_1, e_1) = -2 \neq 0$. Integrating this constant non-negative density over $\T^3$ gives $\int_{\T^3} (-1)\,d\lambda = -1 \neq 0$, confirming that the integrated unprojected form is likewise not antisymmetric.
+\end{example}
+
+\begin{example}[Antiparallel Vorticity Directions]
+Take $\tau = e_1 = (1,0,0)$ and $\eta = -e_1 = (-1,0,0)$. Then $\sin^2\theta(\tau, \eta) = \norm{e_1 \times (-e_1)}^2 = 0$, while $\norm{\tau - \eta}^2 = \norm{2e_1}^2 = 4$, illustrating why $\norm{\sin\theta}$ cannot be replaced interchangeably by $\norm{\tau(x) - \tau(y)}$ in conditional regularity hypotheses.
+\end{example}
+
+\section{Formalization Architecture, Reproducibility, and Prior Work}
+\label{sec:repro}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper Result & Lean Module & Exact Declaration \\
+\midrule
+Theorem~\ref{thm:split} & \texttt{TFFrohmanianTether/Basic.lean} & \texttt{ω\_KKS\_antisymm}, \texttt{omega\_sq\_dot\_symm}, \texttt{TF\_split} \\
+Theorem~\ref{thm:refute} & \texttt{TFFrohmanianTether/Basic.lean} & \texttt{TF\_not\_antisymmetric}, \texttt{TF\_not\_symmetric} \\
+Semantics Lock & \texttt{TFFrohmanianTether/Semantics.lean} & \texttt{intended\_correspondence}, \texttt{paper\_claim\_refuted} \\
+Theorem~\ref{thm:piu} & \texttt{TFFrohmanianTether/Basic.lean} & \texttt{Pi\_u\_self}, \texttt{Pi\_u\_tether\_contribution\_along\_H} \\
+Theorem~\ref{thm:direction} & \texttt{TFFrohmanianTether/Direction.lean} & \texttt{sin\_theta\_sq\_of\_parallel}, \texttt{sin\_theta\_sq\_of\_antiparallel} \\
+\bottomrule
+\end{tabular}
+\caption{Exact correspondence between paper results and Lean~4 declarations in \texttt{BenFrohman/TFFrohmanianTether} at commit \texttt{4fd3cb1c4e05}.}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Repository:} \url{https://github.com/BenFrohman/TFFrohmanianTether}
+  \item \textbf{Commit SHA:} \texttt{4fd3cb1c4e055f39db62cb45f5ed399371ac0b0b}
+  \item \textbf{Lean Toolchain:} \texttt{leanprover/lean4:v4.30.0-rc1}
+  \item \textbf{Official CI Runs:} Kernel Certificate run \href{https://github.com/BenFrohman/TFFrohmanianTether/actions/runs/52445238648}{\texttt{52445238648}} and Lean CI run \href{https://github.com/BenFrohman/TFFrohmanianTether/actions/runs/52445238652}{\texttt{52445238652}} (all 4 workflows \texttt{success}; 37 theorems, 0 \texttt{sorry}, standard axioms only).
+\end{itemize}
+This work establishes algebraic clarity within the author's Navier--Stokes and Frohmanian Symplectic Tether series on Zenodo~\cite{frohman2026tether_archive,frohman2026tether_orbit,frohman2026tether_coadjoint,frohman2026tether_scaling,frohman2026vorticity,frohman2026strain,frohman2026dks}.
+
+\section{Limitations and Scope}
+\label{sec:limits}
+
+All theorems operate pointwise on $\R^3$ (\texttt{Fin 3 -> Real}) rather than on Sobolev spaces over $\T^3$. This suffices to decide antisymmetry, symmetry, and algebraic vanishing along $\delta H = u$, and does not claim any global regularity result for 3D Navier--Stokes.
+
+\section*{Acknowledgments}
+Grok AI helped with scaffolding, LaTeX formatting, and verification scripting; it is not a co-author.
+
+\section*{License and Copyright}
+\copyright~2027 Benjamin Stanley Frohman. Paper licensed under CC BY 4.0; code licensed under Apache-2.0.
+
+\begin{thebibliography}{10}
+
+\bibitem{arnold1966}
+V.~I.~Arnold, \textquotedblleft Sur la g\'{e}om\'{e}trie diff\'{e}rentielle des groupes de Lie de dimension infinie et ses applications \`{a} l'hydrodynamique des fluides parfaits,\textquotedblright\ \emph{Ann. Inst. Fourier} \textbf{16} (1966), 319--361.
+
+\bibitem{constantin1993}
+P.~Constantin and C.~Fefferman, \textquotedblleft Direction of vorticity and the problem of global regularity for the Navier--Stokes equations,\textquotedblright\ \emph{Indiana Univ. Math. J.} \textbf{42} (1993), 775--789.
+
+\bibitem{beirao2002}
+H.~Beir\~{a}o da Veiga and L.~C.~Berselli, \textquotedblleft On the regularizing effect of the vorticity direction in incompressible viscous flows,\textquotedblright\ \emph{Differential Integral Equations} \textbf{15} (2002), 345--356.
+
+\bibitem{frohman2026tether_archive}
+B.~S.~Frohman, \textquotedblleft The Frohmanian Symplectic Tether Companion Archive,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.23867562}{doi:10.5281/zenodo.23867562}.
+
+\bibitem{frohman2026tether_orbit}
+B.~S.~Frohman, \textquotedblleft The Frohmanian Symplectic Tether: Canonical Uniqueness on Coadjoint Orbits of $\mathrm{SDiff}(\T^3)$,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.25374373}{doi:10.5281/zenodo.25374373}.
+
+\bibitem{frohman2026tether_coadjoint}
+B.~S.~Frohman, \textquotedblleft The Frohmanian Tether on the Coadjoint Orbit: A Lean-Synchronized Statement,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.25374372}{doi:10.5281/zenodo.25374372}.
+
+\bibitem{frohman2026tether_scaling}
+B.~S.~Frohman, \textquotedblleft The Frohmanian Symplectic Tether as the Geometric Origin of Robust Scaling,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.24184923}{doi:10.5281/zenodo.24184923}.
+
+\bibitem{frohman2026vorticity}
+B.~S.~Frohman, \textquotedblleft Direction of Vorticity in 3D Navier--Stokes: Closed Identities, a Geometric Reduction, and Conditional Regularity,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.22240168}{doi:10.5281/zenodo.22240168}.
+
+\bibitem{frohman2026strain}
+B.~S.~Frohman, \textquotedblleft Identified Strain Kernel $A(\theta,\omega)$ and a Conditional Regularity Criterion for 3D Navier--Stokes,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.25374376}{doi:10.5281/zenodo.25374376}.
+
+\bibitem{frohman2026dks}
+B.~S.~Frohman, \textquotedblleft The Double Kerr--Schild Ansatz over an Arbitrary Field: A Kernel-Certified Lean~4 Formalization,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.25865461}{doi:10.5281/zenodo.25865461}.
+
+\end{thebibliography}
+
+\end{document}

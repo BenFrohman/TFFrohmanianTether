@@ -1,5 +1,7 @@
 # TFFrohmanianTether
 
+[![Zenodo DOI](https://img.shields.io/badge/Zenodo%20DOI-pending%20Depositor-lightgrey)](paper/TFFrohmanianTether-paper.pdf)
+
 [![Kernel certificate](https://github.com/BenFrohman/TFFrohmanianTether/actions/workflows/kernel-certificate.yml/badge.svg?branch=main)](https://github.com/BenFrohman/TFFrohmanianTether/actions/workflows/kernel-certificate.yml) [![Lean header](https://github.com/BenFrohman/TFFrohmanianTether/actions/workflows/lean-header.yml/badge.svg?branch=main)](https://github.com/BenFrohman/TFFrohmanianTether/actions/workflows/lean-header.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![ORCID](https://img.shields.io/badge/ORCID-0009--0006--7068--3718-brightgreen.svg)](https://orcid.org/0009-0006-7068-3718)
 
 Lean 4 check of one claim about the Frohmanian Symplectic Tether (TF): **the displayed TF 2-form is not antisymmetric.**
@@ -41,3 +43,11 @@ Accepted axioms: `propext`, `Classical.choice`, `Quot.sound` only.
 Lean code: Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Papers: CC BY 4.0.
 
 Copyright (c) 2026 Benjamin Stanley Frohman ([ORCID 0009-0006-7068-3718](https://orcid.org/0009-0006-7068-3718)), Independent Researcher, Texas, United States.
+
+## Paper and Certificate
+
+- **Full Paper (LaTeX + Lean 4):** [paper/TFFrohmanianTether-paper.pdf](paper/TFFrohmanianTether-paper.pdf)
+- **Pure Lean 4 Source & CI Certificate:** [paper/TFFrohmanianTether-lean-certificate.pdf](paper/TFFrohmanianTether-lean-certificate.pdf)
+- **Signed Manifest:** [paper/SHA256SUMS](paper/SHA256SUMS) and [paper/SHA256SUMS.sig](paper/SHA256SUMS.sig)
+- **Zenodo Paper DOI:** Pending Zenodo Depositor publication.
+- **License:** Paper CC BY 4.0 (© 2027 Benjamin Stanley Frohman); code Apache-2.0. Grok AI helped with scaffolding, not as a co-author.
